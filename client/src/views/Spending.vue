@@ -320,11 +320,14 @@ export default {
       }))
 
       // Calculate revenue from orders
+      // Validate date before calling getMonth() to avoid NaN on invalid dates
       allOrders.value.forEach(order => {
         const orderDate = new Date(order.order_date)
-        const monthIndex = orderDate.getMonth()
-        if (monthIndex >= 0 && monthIndex < 12) {
-          revenueByMonth[monthIndex].revenue += order.total_value || 0
+        if (!isNaN(orderDate.getTime())) {
+          const monthIndex = orderDate.getMonth()
+          if (monthIndex >= 0 && monthIndex < 12) {
+            revenueByMonth[monthIndex].revenue += order.total_value || 0
+          }
         }
       })
 
@@ -401,7 +404,9 @@ export default {
     }
 
     const formatDateShort = (dateString) => {
+      // Validate date before calling getMonth() to avoid NaN on invalid input
       const date = new Date(dateString)
+      if (isNaN(date.getTime())) return 'Invalid date'
       const month = (date.getMonth() + 1).toString().padStart(2, '0')
       const day = date.getDate().toString().padStart(2, '0')
       const year = date.getFullYear().toString().slice(-2)

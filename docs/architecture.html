@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Architecture — Factory Inventory Management System</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2.5rem 1.5rem;
+    }
+
+    h1 { font-size: 1.75rem; font-weight: 700; color: #f8fafc; letter-spacing: -0.03em; }
+    h2 { font-size: 1rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; }
+    h3 { font-size: 0.95rem; font-weight: 600; color: #f1f5f9; margin-bottom: 0.5rem; }
+
+    .page-header {
+      max-width: 1100px;
+      margin: 0 auto 2.5rem;
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+    }
+    .page-header .subtitle {
+      font-size: 0.875rem;
+      color: #64748b;
+    }
+
+    .layout {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      gap: 2rem;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    /* ── Tech Stack ── */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .stack-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+    }
+    .stack-item .layer {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin-bottom: 0.4rem;
+    }
+    .stack-item .tech {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: 0.25rem;
+    }
+    .stack-item .detail {
+      font-size: 0.8rem;
+      color: #64748b;
+      line-height: 1.4;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 99px;
+      margin-top: 0.5rem;
+    }
+    .badge.port { background: #1d4ed8; color: #bfdbfe; }
+    .badge.lang { background: #15803d; color: #bbf7d0; }
+
+    /* ── System Architecture Diagram ── */
+    .arch-diagram {
+      display: grid;
+      grid-template-columns: 1fr 48px 1fr 48px 1fr;
+      align-items: start;
+      gap: 0;
+    }
+
+    .arch-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .arch-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.875rem 1rem;
+    }
+    .arch-box.highlight {
+      border-color: #3b82f6;
+      background: #172554;
+    }
+    .arch-box .label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      margin-bottom: 0.3rem;
+    }
+    .arch-box .name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+    .arch-box .desc {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: 0.2rem;
+      line-height: 1.4;
+    }
+
+    .arch-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: 0.5rem;
+      gap: 0.25rem;
+    }
+    .arrow-line {
+      width: 100%;
+      height: 2px;
+      background: #334155;
+      position: relative;
+    }
+    .arrow-line::after {
+      content: '';
+      position: absolute;
+      right: -1px;
+      top: -4px;
+      border: 5px solid transparent;
+      border-left-color: #334155;
+    }
+    .arrow-label {
+      font-size: 0.65rem;
+      color: #475569;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* ── Data Flow ── */
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0;
+    }
+    .flow-step {
+      display: flex;
+      align-items: stretch;
+    }
+    .flow-step-inner {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .flow-step-inner .num {
+      width: 24px;
+      height: 24px;
+      background: #1d4ed8;
+      color: #bfdbfe;
+      border-radius: 50%;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 0.5rem;
+    }
+    .flow-step-inner .step-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      margin-bottom: 0.3rem;
+    }
+    .flow-step-inner .step-detail {
+      font-size: 0.72rem;
+      color: #64748b;
+      line-height: 1.4;
+    }
+    .flow-connector {
+      display: flex;
+      align-items: center;
+      padding: 0 4px;
+      color: #475569;
+      font-size: 1rem;
+    }
+
+    /* ── API Endpoints ── */
+    .endpoint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .endpoint {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 0.6rem 1rem;
+    }
+    .method {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      min-width: 40px;
+      text-align: center;
+    }
+    .method.get { background: #14532d; color: #86efac; }
+    .method.post { background: #1e3a5f; color: #93c5fd; }
+    .method.patch { background: #3b1f5e; color: #d8b4fe; }
+    .method.delete { background: #4c1d1d; color: #fca5a5; }
+    .path {
+      font-size: 0.82rem;
+      font-family: 'Monaco', 'Courier New', monospace;
+      color: #cbd5e1;
+      flex: 1;
+    }
+    .ep-desc {
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    /* ── Data Files ── */
+    .files-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+    }
+    .file-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.875rem 1rem;
+    }
+    .file-name {
+      font-size: 0.82rem;
+      font-family: 'Monaco', 'Courier New', monospace;
+      color: #f1f5f9;
+      margin-bottom: 0.3rem;
+    }
+    .file-desc {
+      font-size: 0.75rem;
+      color: #64748b;
+      line-height: 1.4;
+    }
+    .file-size {
+      font-size: 0.7rem;
+      color: #475569;
+      margin-top: 0.4rem;
+    }
+
+    /* ── Frontend Modules ── */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.75rem;
+    }
+    .module-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.875rem 1rem;
+    }
+    .module-type {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #64748b;
+      margin-bottom: 0.3rem;
+    }
+    .module-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      margin-bottom: 0.2rem;
+    }
+    .module-desc {
+      font-size: 0.75rem;
+      color: #64748b;
+      line-height: 1.4;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 700px) {
+      .arch-diagram { grid-template-columns: 1fr; }
+      .arch-arrow { display: none; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-header">
+    <h1>System Architecture</h1>
+    <span class="subtitle">Factory Inventory Management System</span>
+  </div>
+
+  <div class="layout">
+
+    <!-- Tech Stack -->
+    <div class="card">
+      <h2>Tech Stack</h2>
+      <div class="stack-grid">
+        <div class="stack-item">
+          <div class="layer">Frontend</div>
+          <div class="tech">Vue 3</div>
+          <div class="detail">Composition API + Vue Router + Vite</div>
+          <span class="badge port">:3000</span>
+        </div>
+        <div class="stack-item">
+          <div class="layer">HTTP Client</div>
+          <div class="tech">Axios</div>
+          <div class="detail">Centralized in <code>api.js</code>, all calls go through one module</div>
+          <span class="badge lang">JavaScript</span>
+        </div>
+        <div class="stack-item">
+          <div class="layer">Backend</div>
+          <div class="tech">FastAPI</div>
+          <div class="detail">Python, Pydantic validation, auto-generated OpenAPI docs</div>
+          <span class="badge port">:8001</span>
+        </div>
+        <div class="stack-item">
+          <div class="layer">Data Layer</div>
+          <div class="tech">In-Memory JSON</div>
+          <div class="detail">JSON files loaded at startup via <code>mock_data.py</code>. No database.</div>
+          <span class="badge lang">Python</span>
+        </div>
+        <div class="stack-item">
+          <div class="layer">Package Manager</div>
+          <div class="tech">uv + npm</div>
+          <div class="detail">uv for Python backend, npm for frontend</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Architecture -->
+    <div class="card">
+      <h2>System Architecture</h2>
+      <div class="arch-diagram">
+
+        <!-- Frontend column -->
+        <div class="arch-col">
+          <div class="arch-box highlight">
+            <div class="label">Browser</div>
+            <div class="name">Vue 3 SPA</div>
+            <div class="desc">Single-page app served by Vite dev server on :3000</div>
+          </div>
+          <div class="arch-box">
+            <div class="label">Router</div>
+            <div class="name">Vue Router</div>
+            <div class="desc">/ · /inventory · /orders · /spending · /demand · /reports</div>
+          </div>
+          <div class="arch-box">
+            <div class="label">State</div>
+            <div class="name">Composables</div>
+            <div class="desc">useFilters — shared filter state across all views<br>useI18n — translations + currency<br>useAuth — profile/session</div>
+          </div>
+          <div class="arch-box">
+            <div class="label">API Layer</div>
+            <div class="name">api.js</div>
+            <div class="desc">All HTTP calls centralized here. Builds query params from filter state.</div>
+          </div>
+        </div>
+
+        <!-- Arrow 1 -->
+        <div class="arch-arrow">
+          <div class="arrow-label">HTTP/JSON</div>
+          <div class="arrow-line"></div>
+          <div class="arrow-label">axios</div>
+        </div>
+
+        <!-- Backend column -->
+        <div class="arch-col">
+          <div class="arch-box highlight">
+            <div class="label">Python · :8001</div>
+            <div class="name">FastAPI</div>
+            <div class="desc">REST API with CORS enabled. Auto-generated docs at /docs.</div>
+          </div>
+          <div class="arch-box">
+            <div class="label">Validation</div>
+            <div class="name">Pydantic Models</div>
+            <div class="desc">InventoryItem · Order · BacklogItem · DemandForecast · PurchaseOrder</div>
+          </div>
+          <div class="arch-box">
+            <div class="label">Filtering</div>
+            <div class="name">Query Params</div>
+            <div class="desc">warehouse · category · status · month/quarter applied via <code>apply_filters()</code></div>
+          </div>
+          <div class="arch-box">
+            <div class="label">Data loader</div>
+            <div class="name">mock_data.py</div>
+            <div class="desc">Loads all JSON files into memory at startup. Changes don't persist across restarts.</div>
+          </div>
+        </div>
+
+        <!-- Arrow 2 -->
+        <div class="arch-arrow">
+          <div class="arrow-label">loaded</div>
+          <div class="arrow-line"></div>
+          <div class="arrow-label">at start</div>
+        </div>
+
+        <!-- Data column -->
+        <div class="arch-col">
+          <div class="arch-box highlight">
+            <div class="label">server/data/</div>
+            <div class="name">JSON Files</div>
+            <div class="desc">Source of truth for all mock data</div>
+          </div>
+          <div class="arch-box">
+            <div class="name">inventory.json</div>
+            <div class="desc">~385 lines — warehouse stock, SKUs, reorder points</div>
+          </div>
+          <div class="arch-box">
+            <div class="name">orders.json</div>
+            <div class="desc">~6,183 lines — order history with status, dates, values</div>
+          </div>
+          <div class="arch-box">
+            <div class="name">backlog_items.json<br>demand_forecasts.json<br>spending.json<br>transactions.json</div>
+            <div class="desc">Supporting datasets for backlog, forecasting, and spending views</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Data Flow -->
+    <div class="card">
+      <h2>Request Data Flow</h2>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="flow-step-inner">
+            <div class="num">1</div>
+            <div class="step-name">User Interaction</div>
+            <div class="step-detail">User changes a filter (warehouse, category, status, period) in FilterBar</div>
+          </div>
+        </div>
+        <div class="flow-connector">›</div>
+        <div class="flow-step">
+          <div class="flow-step-inner">
+            <div class="num">2</div>
+            <div class="step-name">useFilters</div>
+            <div class="step-detail">Shared composable updates reactive refs, watcher fires in active view</div>
+          </div>
+        </div>
+        <div class="flow-connector">›</div>
+        <div class="flow-step">
+          <div class="flow-step-inner">
+            <div class="num">3</div>
+            <div class="step-name">api.js</div>
+            <div class="step-detail">getCurrentFilters() builds URLSearchParams, axios sends GET request</div>
+          </div>
+        </div>
+        <div class="flow-connector">›</div>
+        <div class="flow-step">
+          <div class="flow-step-inner">
+            <div class="num">4</div>
+            <div class="step-name">FastAPI</div>
+            <div class="step-detail">apply_filters() + filter_by_month() narrow in-memory lists</div>
+          </div>
+        </div>
+        <div class="flow-connector">›</div>
+        <div class="flow-step">
+          <div class="flow-step-inner">
+            <div class="num">5</div>
+            <div class="step-name">Pydantic</div>
+            <div class="step-detail">Response serialized and validated against model schema</div>
+          </div>
+        </div>
+        <div class="flow-connector">›</div>
+        <div class="flow-step">
+          <div class="flow-step-inner">
+            <div class="num">6</div>
+            <div class="step-name">Vue Computed</div>
+            <div class="step-detail">Reactive refs update, computed properties recalculate, DOM re-renders</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+
+      <!-- API Endpoints -->
+      <div class="card">
+        <h2>API Endpoints</h2>
+        <div class="endpoint-list">
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/inventory</span>
+            <span class="ep-desc">warehouse, category</span>
+          </div>
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/inventory/{id}</span>
+            <span class="ep-desc">single item</span>
+          </div>
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/orders</span>
+            <span class="ep-desc">warehouse, category, status, month</span>
+          </div>
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/orders/{id}</span>
+            <span class="ep-desc">single order</span>
+          </div>
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/backlog</span>
+            <span class="ep-desc">with has_purchase_order flag</span>
+          </div>
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/demand</span>
+            <span class="ep-desc">demand forecasts</span>
+          </div>
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/dashboard/summary</span>
+            <span class="ep-desc">all filters</span>
+          </div>
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/spending/*</span>
+            <span class="ep-desc">summary, monthly, categories, transactions</span>
+          </div>
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/reports/quarterly</span>
+            <span class="ep-desc">quarterly performance</span>
+          </div>
+          <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/reports/monthly-trends</span>
+            <span class="ep-desc">month-over-month trends</span>
+          </div>
+          <div class="endpoint" style="opacity:0.45;">
+            <span class="method post">POST</span>
+            <span class="path">/api/purchase-orders</span>
+            <span class="ep-desc">⚠ not yet implemented</span>
+          </div>
+          <div class="endpoint" style="opacity:0.45;">
+            <span class="method get">GET</span>
+            <span class="path">/api/tasks</span>
+            <span class="ep-desc">⚠ not yet implemented</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Frontend Modules -->
+      <div class="card">
+        <h2>Frontend Modules</h2>
+        <div class="modules-grid">
+          <div class="module-item">
+            <div class="module-type">View</div>
+            <div class="module-name">Dashboard</div>
+            <div class="module-desc">KPIs, order health, backlog, top products</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">View</div>
+            <div class="module-name">Inventory</div>
+            <div class="module-desc">Stock levels, reorder points, warehouse filter</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">View</div>
+            <div class="module-name">Orders</div>
+            <div class="module-desc">Order list, status tracking, date range</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">View</div>
+            <div class="module-name">Spending</div>
+            <div class="module-desc">Monthly spend, category breakdown, transactions</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">View</div>
+            <div class="module-name">Demand</div>
+            <div class="module-desc">Forecast trends per SKU, current vs projected</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">View</div>
+            <div class="module-name">Reports</div>
+            <div class="module-desc">Quarterly summaries, monthly trend analysis</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">Composable</div>
+            <div class="module-name">useFilters</div>
+            <div class="module-desc">Global filter state shared across all views</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">Composable</div>
+            <div class="module-name">useI18n</div>
+            <div class="module-desc">Translations and multi-currency formatting</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">Composable</div>
+            <div class="module-name">useAuth</div>
+            <div class="module-desc">Profile and session state</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">Component</div>
+            <div class="module-name">FilterBar</div>
+            <div class="module-desc">Global filter UI, persists across route changes</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">Component</div>
+            <div class="module-name">Modals</div>
+            <div class="module-desc">BacklogDetail · ProductDetail · Inventory · Cost · Tasks · Profile</div>
+          </div>
+          <div class="module-item">
+            <div class="module-type">Utility</div>
+            <div class="module-name">api.js</div>
+            <div class="module-desc">All HTTP calls, URLSearchParams construction</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
